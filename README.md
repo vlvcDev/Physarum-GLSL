@@ -1,7 +1,8 @@
 <h1> Physarum </h1>
 <h2> Slime Mold </h2> 
-<br>![alt text](https://github.com/vlvcDev/Physarum-GLSL/assets/144645040/7433ae8d-ed49-49fe-8bc4-3690ee1cd42f)
+<img height="400" src="https://github.com/vlvcDev/Physarum-GLSL/assets/144645040/7433ae8d-ed49-49fe-8bc4-3690ee1cd42f" />
 <p>
+(https://www.youtube.com/watch?v=QJHON0vovNc)
 <strong>Overview</strong>: The simulation creates a dynamic system that simulates the behavior of slime mold using agent-based modeling.
 </p>
 <p>
