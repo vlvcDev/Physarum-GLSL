@@ -43,6 +43,3 @@
 <li> Agents leave colored trails on the trail map, visually representing their movement and interactions.</li>
 </p>
 
-<p>
-Below are some pictures of patterns that the slimes have made so far!
-</p>
