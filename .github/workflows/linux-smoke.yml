@@ -1,0 +1,30 @@
+name: Linux smoke test
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      JOBS: '4'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install build and display dependencies
+        run: |
+          sudo apt-get update
+          xargs -a scripts/ubuntu-deps.txt sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
+      - name: Build from the checkout
+        run: ./run.sh --download-sdk --build-only
+      - name: Verify rendered trail pixels on Mesa
+        run: xvfb-run -a -s '-screen 0 1280x1120x24' timeout 60 ./run.sh --smoke-test

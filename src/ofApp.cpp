@@ -1,5 +1,7 @@
 #include "ofApp.h"
 
+#include <cstdlib>
+
 //--------------------------------------------------------------
 void ofApp::setup() {
 	// Load the shader
@@ -13,24 +15,25 @@ void ofApp::setup() {
 
 	slimes.resize(numSlimes);
 
-	if (!slimeShader.loadCompute("slimeShader.glsl")) {
-		ofLogError("Shader Program") << "Could not load diffuse shader";
+	for (const auto &[shader, filename] : {
+		std::pair{&slimeShader, "slimeShader.glsl"},
+		std::pair{&diffuseShader, "diffuseShader.glsl"}
+	}) {
+		if (!shader->loadCompute(filename)) {
+			ofLogError("Physarum") << "Could not compile/link " << filename
+				<< " (shader path: " << ofToDataPath(filename, true) << ")";
+			ofExit(EXIT_FAILURE);
+			return;
+		}
+		ofLogNotice("Physarum") << "Loaded " << filename;
 	}
-	else {
-		ofLogNotice("Shader Program") << "Compute shader loaded successfully";
-	}
+	shadersReady = true;
 
-
-	if (!diffuseShader.loadCompute("diffuseShader.glsl")) { // Assuming shaders are in "shaders" folder
-		ofLogError("Shader Program") << "Could not load diffuse shader";
-	}
-	else {
-		ofLogNotice("Shader Program") << "Diffuse shader loaded successfully";
-	}
-
-	// Allocate the texture
-	// Initialize the texture that will be used to store the trail map
-	trailMapTexture.allocate(windowWidth, windowHeight, GL_RGBA32F); // Assuming 'width' and 'height' are defined
+	// Use GL_TEXTURE_2D to match the shaders' image2D declaration.
+	ofFloatPixels blankTrail;
+	blankTrail.allocate(windowWidth, windowHeight, OF_PIXELS_RGBA);
+	blankTrail.set(0.0f);
+	trailMapTexture.allocate(blankTrail, false);
 	trailMapTexture.bindAsImage(1, GL_READ_WRITE);
 
 	// Initialize uniform variables
@@ -106,6 +109,7 @@ void ofApp::setup() {
 
 //--------------------------------------------------------------
 void ofApp::update() {
+	if (!shadersReady) return;
 	deltaTime = 1.0f / ofGetLastFrameTime();
 
 	// Dispatch shader for slime updates
@@ -124,6 +128,8 @@ void ofApp::update() {
 	slimesBuffer.bindBase(GL_SHADER_STORAGE_BUFFER, 0);
 	int numGroupsSlime = (numSlimes + 8 - 1) / 8;
 	slimeShader.dispatchCompute(numGroupsSlime, 1, 1);
+	glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
+	slimeShader.end();
 	slimesBuffer.unbindBase(GL_SHADER_STORAGE_BUFFER, 0);
 
 
@@ -138,13 +144,38 @@ void ofApp::update() {
 	int numGroupsX = (windowWidth + 8 - 1) / 8;
 	int numGroupsY = (windowHeight + 8 - 1) / 8;
 	diffuseShader.dispatchCompute(numGroupsX, numGroupsY, 1);
+	glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
 	diffuseShader.end();
-	slimeShader.end();
 }
 
 //--------------------------------------------------------------
 void ofApp::draw() {
+	if (!shadersReady) return;
 	trailMapTexture.draw(0, 0);
+
+	if (smokeTest && ++smokeFrames == 12) {
+		// Read the rendered framebuffer before drawing the FPS overlay.
+		GLint viewport[4] = {};
+		glGetIntegerv(GL_VIEWPORT, viewport);
+		const int w = viewport[2];
+		const int h = viewport[3];
+		std::vector<unsigned char> pixels(static_cast<size_t>(w) * h * 4);
+		glReadPixels(viewport[0], viewport[1], w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+		int trails = 0;
+		for (size_t i = 0; i < pixels.size(); i += 4) {
+			if (pixels[i + 1] > 20 && pixels[i + 2] > 20 &&
+			    pixels[i + 1] > pixels[i] + 10) {
+				++trails;
+			}
+		}
+		if (trails < 100) {
+			ofLogError("Physarum") << "Smoke test: only " << trails << " cyan trail pixels";
+			ofExit(EXIT_FAILURE);
+		} else {
+			ofLogNotice("Physarum") << "Smoke test passed: " << trails << " cyan trail pixels";
+			ofExit(EXIT_SUCCESS);
+		}
+	}
 
 	float fps = ofGetFrameRate();
 
