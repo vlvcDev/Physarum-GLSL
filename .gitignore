@@ -1,0 +1,5 @@
+/obj/
+/bin/physarum
+/bin/physarum_debug
+/bin/libs/
+/bin/*.so*

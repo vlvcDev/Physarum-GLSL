@@ -5,6 +5,7 @@
 class ofApp : public ofBaseApp{
 
 	public:
+		explicit ofApp(bool smokeTest = false) : smokeTest(smokeTest) {}
 		void setup();
 		void update();
 		void draw();
@@ -21,6 +22,11 @@ class ofApp : public ofBaseApp{
 		void dragEvent(ofDragInfo dragInfo);
 		void gotMessage(ofMessage msg);
 		
+	private:
+		bool smokeTest = false;
+		bool shadersReady = false;
+		unsigned int smokeFrames = 0;
+
 		ofShader slimeShader;
 		ofShader diffuseShader;
 		ofTexture trailMapTexture;
